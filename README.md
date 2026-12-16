@@ -1,86 +1,92 @@
-# Robustness of Tree-Based ML Models for Network Intrusion Detection under Gradient-Based Adversarial Attacks
 
-## Authors
-- Bekarys Sikymbai
+# Adversarial Robustness of Network Intrusion Detection Systems
 
-## Research Question
-How do gradient-based adversarial attacks (FGSM, PGD) affect the robustness of tree-based ensemble models (XGBoost, Random Forest) in network intrusion detection, and which model is more resilient?
+## Author
+Bekarys Sikymbay
+Narxoz University
+Course: Research Methods
+Track: Cybersecurity
 
-## Overview
-This repository contains the experimental pipeline for evaluating the adversarial robustness of XGBoost and Random Forest classifiers on the CIC-IDS2017 dataset. The pipeline includes:
-- Data preprocessing
-- Baseline model training
-- Surrogate model for gradient generation
-- FGSM and PGD adversarial attacks
-- Statistical analysis and visualization
+## Research Objective
 
-## System Requirements
-- Python 3.10+
-- 16 GB RAM
-- CPU-only (no GPU required)
-- OS: Linux / macOS / Windows
+This project investigates the robustness of XGBoost
+and Random Forest intrusion detection models using
+the CIC-IDS2017 dataset.
 
-## Repository Structure
-ids-adversarial-robustness/
-├── data/sample/ # Micro-sample for pipeline testing
-├── src/ # Source code
-├── configs/ # Configuration files
-├── notebooks/ # Jupyter notebooks for analysis
-├── docs/ # Documentation
-├── environment.yml # Conda environment with pinned versions
-├── config.yaml # Experiment configuration
-└── LICENSE
+## Research Questions
 
+- RQ1: What is the clean-data detection performance
+  of XGBoost and Random Forest?
+- RQ2: How sensitive are the models to input
+  perturbations compared with random noise?
+- RQ3: Which model demonstrates greater robustness?
 
-## Quickstart Guide
+## Dataset
 
-### 1. Clone repository
+CIC-IDS2017
+Canadian Institute for Cybersecurity
+
+https://www.unb.ca/cic/datasets/ids-2017.html
+
+Download MachineLearningCSV.zip and extract
+the CSV files into data/raw/.
+
+## Methodology
+
+- Binary classification
+- Stratified sampling
+- 70/15/15 train-validation-test split
+- MinMax normalization fitted on training data
+- XGBoost and Random Forest
+- 10 random seeds
+
+## Evaluation Metrics
+
+- Malicious-class Recall (primary metric)
+- Accuracy
+- Macro F1-score
+- False Positive Rate
+- Inference Latency
+
+## Installation
+
+Python 3.11 is recommended.
+
 ```bash
-git clone https://github.com/bekaryssikymbay/ids-adversarial-robustness.git
-cd ids-adversarial-robustness
+python -m pip install -r requirements.txt
+```
 
-2. Create environment
-conda env create -f environment.yml
-conda activate ids-adversarial
+## Reproduction
 
-3. Run benchmark on sample data
-python src/benchmark.py --config config.yaml --sample
+Run from the repository root:
 
-4. Expected output
-results/sample_benchmark.csv
+```bash
+python src/prepare_data.py
+python src/benchmark.py
+python src/process_data.py
+python src/visualize.py
+```
 
-Planned Benchmarks
-Experiment	Model	Attack	ε	Metric
-Baseline	XGBoost	None	—	F1, Accuracy
-Baseline	Random Forest	None	—	F1, Accuracy
-Attack 1	XGBoost	FGSM	0.01–0.2	ΔF1, ΔAccuracy
-Attack 2	XGBoost	PGD	0.01–0.2	ΔF1, ΔAccuracy
-Attack 3	Random Forest	FGSM	0.01–0.2	ΔF1, ΔAccuracy
-Attack 4	Random Forest	PGD	0.01–0.2	ΔF1, ΔAccuracy
+## Results
 
-Citation
-Sikymbay, B. (2026). Robustness of Tree-Based ML Models for Network Intrusion Detection under Gradient-Based Adversarial Attacks. GitHub Repository.
+Experimental validation is in progress.
+Final results will be reported after execution
+and verification of the benchmark pipeline.
 
-License
-MIT License — see LICENSE file.
+## Limitations
 
+- CPU-only experimental environment
+- Limited computational resources (8 GB RAM)
+- Evaluation on a subset of CIC-IDS2017
+- Feature-space evaluation does not establish
+  real-world packet-level evasion
 
-## Results & Discussion
+## Project Status
 
-### Summary Table
-| Model | Epsilon | Median F1-Score | P95 Latency (ms) |
-|-------|---------|-----------------|------------------|
-| XGBoost | 0.0 | 0.95 | 12.4 |
-| XGBoost | 0.2 | 0.80 | 12.6 |
-| Random Forest | 0.0 | 0.94 | 15.1 |
-| Random Forest | 0.2 | 0.65 | 15.3 |
+Under revision for the final examination.
+The current benchmark evaluates clean-data performance.
+Full robustness evaluation is not yet completed.
 
-### Scientific Plots
-![Attack Impact](reports/figures/fig1_attack_impact.png)
-[![Latency](reports/figures/fig2_latency_distribution.png)](https://github.com/bekaryssikymbai/ids-adversarial-robustness/blob/main/reports/figures/fig2_latency_distribution.png)
+## License
 
-
-
-## Domain Model
-See [Domain Model](docs/domain_model.md) for the mathematical formulation.
-
+See LICENSE.

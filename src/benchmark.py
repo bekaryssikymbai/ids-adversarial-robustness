@@ -1,69 +1,126 @@
-import json
+
+from pathlib import Path
 import time
-import os
-import yaml
+
 import pandas as pd
-import numpy as np
+import yaml
+
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import f1_score, accuracy_score
-import xgboost as xgb
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+from xgboost import XGBClassifier
 
-# 1. Загрузка конфига
-with open("config.yaml", "r") as f:
-    config = yaml.safe_load(f)
 
-os.makedirs("data/raw", exist_ok=True)
-os.makedirs("data/processed", exist_ok=True)
-os.makedirs("reports/figures", exist_ok=True)
+def main():
+    with open("config.yaml", encoding="utf-8") as file:
+        config = yaml.safe_load(file)
 
-# 2. Загрузка данных
-df = pd.read_csv(config["data"]["sample_path"]).dropna()
-X = df.select_dtypes(include=[np.number]).drop(columns=['Label'], errors='ignore')
-y = df['Label']
+    data = pd.read_csv(
+        config["dataset"]["processed_path"]
+    )
 
-# 3. Разделение
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.15, random_state=42)
+    X = data.drop(columns=["Label"])
+    y = data["Label"]
 
-# 4. Цикл по моделям и атакам
-log_file = "data/raw/test_run.jsonl"
-with open(log_file, "w") as f:
-    for model_name in ["xgboost", "random_forest"]:
-        if model_name == "xgboost":
-            model = xgb.XGBClassifier(n_estimators=50, max_depth=3, random_state=42)
-        else:
-            model = RandomForestClassifier(n_estimators=50, max_depth=5, random_state=42)
-        
-        # Warm-up фаза (прогрев)
-        for _ in range(5):
+    results = []
+
+    for seed in config["experiment"]["seeds"]:
+
+        print(f"\nRunning seed {seed}")
+
+        X_train, X_temp, y_train, y_temp = (
+            train_test_split(
+                X, y,
+                test_size=0.30,
+                stratify=y,
+                random_state=seed
+            )
+        )
+
+        X_val, X_test, y_val, y_test = (
+            train_test_split(
+                X_temp, y_temp,
+                test_size=0.50,
+                stratify=y_temp,
+                random_state=seed
+            )
+        )
+
+        scaler = MinMaxScaler()
+
+        X_train = scaler.fit_transform(X_train)
+        X_test = scaler.transform(X_test)
+
+        models = {
+            "XGBoost": XGBClassifier(
+                **config["models"]["xgboost"],
+                random_state=seed
+            ),
+            "Random Forest": RandomForestClassifier(
+                **config["models"]["random_forest"],
+                random_state=seed
+            )
+        }
+
+        for name, model in models.items():
+
+            print(f"Training {name}")
+
             model.fit(X_train, y_train)
-        
-        # Benchmark фаза
-        for eps in [0.0, 0.01, 0.05, 0.1, 0.2]:
-            start_time = time.perf_counter()
-            
-            # Симуляция атаки (добавляем шум)
-            X_test_adv = X_test.copy().values
-            if eps > 0:
-                noise = np.random.uniform(-eps, eps, X_test_adv.shape)
-                X_test_adv = X_test_adv + noise
-            
-            y_pred = model.predict(X_test_adv)
-            f1 = f1_score(y_test, y_pred, average="weighted")
-            acc = accuracy_score(y_test, y_pred)
-            
-            latency = time.perf_counter() - start_time
-            
-            # Запись в JSONL
-            record = {
-                "model": model_name,
-                "epsilon": eps,
-                "f1_score": f1,
-                "accuracy": acc,
-                "latency_ms": latency * 1000,
-                "phase": "benchmark"
-            }
-            f.write(json.dumps(record) + "\n")
 
-print(f"Done. Logs saved to {log_file}")
+            start = time.perf_counter()
+            predictions = model.predict(X_test)
+            elapsed = time.perf_counter() - start
+
+            tn, fp, fn, tp = confusion_matrix(
+                y_test, predictions,
+                labels=[0, 1]
+            ).ravel()
+
+            result = {
+                "Seed": seed,
+                "Model": name,
+                "Condition": "Clean",
+                "Epsilon": 0.0,
+                "Accuracy": accuracy_score(
+                    y_test, predictions
+                ),
+                "Recall": recall_score(
+                    y_test, predictions
+                ),
+                "Macro_F1": f1_score(
+                    y_test, predictions,
+                    average="macro"
+                ),
+                "FPR": fp / (fp + tn),
+                "Latency_ms": (
+                    elapsed * 1000 / len(X_test)
+                )
+            }
+
+            results.append(result)
+            print(result)
+
+    output = Path(
+        "data/processed/experiment_results.csv"
+    )
+
+    output.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+
+    pd.DataFrame(results).to_csv(
+        output, index=False
+    )
+
+    print(f"\nResults saved to {output}")
+
+
+if __name__ == "__main__":
+    main()

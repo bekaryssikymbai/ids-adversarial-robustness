@@ -55,3 +55,14 @@ Thumbs.db
 *.key
 *.pem
 .env.local
+# Local environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Raw dataset
+data/raw/
+*.zip
+
+# Trained models
+models/
