@@ -67,25 +67,51 @@ python src/process_data.py
 python src/visualize.py
 ```
 
+
 ## Results
 
-Experimental validation is in progress.
-Final results will be reported after execution
-and verification of the benchmark pipeline.
+The experiments were conducted on 100,000 records
+from CIC-IDS2017 using 10 random seeds.
 
-## Limitations
+### Clean Baseline
 
-- CPU-only experimental environment
-- Limited computational resources (8 GB RAM)
-- Evaluation on a subset of CIC-IDS2017
-- Feature-space evaluation does not establish
-  real-world packet-level evasion
+| Model | Accuracy | Recall | Macro F1 | FPR |
+|---|---:|---:|---:|---:|
+| XGBoost | 0.998453 | 0.992714 | 0.996835 | 0.000591 |
+| Random Forest | 0.994360 | 0.963662 | 0.988314 | 0.000529 |
 
-## Project Status
+### Random Noise Evaluation
 
-Under revision for the final examination.
-The current benchmark evaluates clean-data performance.
-Full robustness evaluation is not yet completed.
+| Epsilon | XGBoost Recall | Random Forest Recall |
+|---|---:|---:|
+| 0.00 | 0.992714 | 0.963662 |
+| 0.01 | 0.032368 | 0.241850 |
+| 0.05 | 0.029659 | 0.184026 |
+| 0.10 | 0.026203 | 0.142410 |
+| 0.20 | 0.021952 | 0.087109 |
+
+![Robustness Comparison](reports/figures/robustness_comparison.png)
+
+### Statistical Analysis
+
+- Paired Wilcoxon signed-rank test
+- Holm correction for multiple comparisons
+- Bootstrap 95% confidence intervals
+- Significance level: 0.05
+- Adjusted p-value: 0.0078125
+
+Random Forest exhibited a smaller recall loss
+under the evaluated random feature perturbations.
+
+### Experimental Limitations
+
+Random noise was applied to all test records
+without clipping to the normalized feature range.
+The results represent feature-space sensitivity,
+not real-world network attack effectiveness.
+
+FGSM and PGD experiments were not completed.
+
 
 ## License
 
