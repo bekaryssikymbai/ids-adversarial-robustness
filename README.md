@@ -113,6 +113,29 @@ not real-world network attack effectiveness.
 FGSM and PGD experiments were not completed.
 
 
+## Surrogate MLP Validation
+
+The MLP classifier was trained using random seed 42.
+
+Architecture:
+- Input features: 76
+- Hidden layers: 64 and 32 neurons
+- Activation: ReLU
+- Optimizer: Adam
+- Early stopping: enabled
+
+Validation results:
+
+| Metric | Value |
+|---|---:|
+| Accuracy | 0.987467 |
+| Recall | 0.933676 |
+| Macro F1 | 0.973903 |
+
+The surrogate model was successfully validated.
+FGSM and PGD transfer experiments remain incomplete.
+
+
 ## License
 
 See LICENSE.
