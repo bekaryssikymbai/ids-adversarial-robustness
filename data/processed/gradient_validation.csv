@@ -1,0 +1,2 @@
+Model,Seed,Split,Accuracy,Recall,Macro_F1
+PyTorch MLP,42,Validation,0.9864,0.914992993928071,0.9713131587215929

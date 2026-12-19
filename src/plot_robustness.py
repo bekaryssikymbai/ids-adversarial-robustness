@@ -1,9 +1,8 @@
-
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 
 data = pd.read_csv(
     "data/processed/combined_results.csv"
@@ -12,41 +11,90 @@ data = pd.read_csv(
 output = Path("reports/figures")
 output.mkdir(parents=True, exist_ok=True)
 
-sns.set_theme(style="whitegrid")
+epsilons = [0, 0.01, 0.05, 0.10, 0.20]
+labels = ["Clean", "0.01", "0.05", "0.10", "0.20"]
 
-plt.figure(figsize=(7, 4.5))
+positions = np.arange(len(epsilons))
 
-sns.lineplot(
-    data=data,
-    x="Epsilon",
-    y="Recall",
-    hue="Model",
-    style="Model",
-    markers=True,
-    dashes=True,
-    errorbar=("ci", 95),
-    n_boot=2000,
-    seed=42,
-    palette="colorblind"
-)
+models = {
+    "XGBoost": ("#0072B2", "o", "-"),
+    "Random Forest": ("#D55E00", "s", "--")
+}
 
-plt.xlabel("Random Noise Budget (Epsilon)")
-plt.ylabel("Malicious-class Recall")
-plt.title("Model Robustness under Random Noise")
-plt.ylim(0, 1.05)
-plt.xticks([0, 0.01, 0.05, 0.1, 0.2])
-plt.legend(title="Model")
-plt.tight_layout()
+plt.rcParams.update({
+    "font.size": 9
+})
 
-plt.savefig(
+fig, ax = plt.subplots(figsize=(4.2, 2.8))
+
+for model, (color, marker, style) in models.items():
+
+    means = []
+    lower_errors = []
+    upper_errors = []
+
+    for epsilon in epsilons:
+
+        values = data.loc[
+            (data["Model"] == model)
+            & np.isclose(data["Epsilon"], epsilon),
+            "Recall"
+        ].to_numpy() * 100
+
+        rng = np.random.default_rng(42)
+
+        samples = rng.choice(
+            values,
+            size=(2000, len(values)),
+            replace=True
+        )
+
+        mean = values.mean()
+
+        low, high = np.percentile(
+            samples.mean(axis=1),
+            [2.5, 97.5]
+        )
+
+        means.append(mean)
+        lower_errors.append(mean - low)
+        upper_errors.append(high - mean)
+
+    ax.errorbar(
+        positions,
+        means,
+        yerr=[lower_errors, upper_errors],
+        label=model,
+        color=color,
+        marker=marker,
+        linestyle=style,
+        capsize=3,
+        linewidth=1.5
+    )
+
+ax.set_xticks(positions, labels)
+ax.set_xlabel("Random noise budget (categorical)")
+ax.set_ylabel("Malicious-class recall (%)")
+
+ax.set_ylim(0, 105)
+ax.set_yticks([0, 25, 50, 75, 100])
+
+ax.grid(axis="y", alpha=0.25)
+ax.legend(loc="upper right")
+
+fig.tight_layout()
+
+fig.savefig(
     output / "robustness_comparison.png",
-    dpi=300
+    dpi=300,
+    bbox_inches="tight"
 )
 
-plt.savefig(
-    output / "robustness_comparison.pdf"
+fig.savefig(
+    output / "robustness_comparison.pdf",
+    bbox_inches="tight"
 )
 
-plt.close()
+plt.close(fig)
 
-print("ROBUSTNESS FIGURE COMPLETE")
+print("IMPROVED FIGURE COMPLETE")

@@ -1,140 +1,196 @@
-
-# Adversarial Robustness of Network Intrusion Detection Systems
+# Robustness of Tree-Based Intrusion Detection Models
 
 ## Author
-Bekarys Sikymbay
-Narxoz University
-Course: Research Methods
-Track: Cybersecurity
+
+Bekarys Sikymbay  
+Narxoz University  
+Cybersecurity — Research Methods
 
 ## Research Objective
 
-This project investigates the robustness of XGBoost
-and Random Forest intrusion detection models using
-the CIC-IDS2017 dataset.
+This study evaluates the clean classification performance,
+random-noise sensitivity and computational efficiency of
+XGBoost and Random Forest using the CIC-IDS2017 dataset.
 
 ## Research Questions
 
-- RQ1: What is the clean-data detection performance
-  of XGBoost and Random Forest?
-- RQ2: How sensitive are the models to input
-  perturbations compared with random noise?
-- RQ3: Which model demonstrates greater robustness?
+- RQ1: What is the clean-data detection performance of
+  XGBoost and Random Forest?
+- RQ2: Do transferred FGSM and PGD perturbations produce
+  greater recall losses than random noise?
+- RQ3: Which model exhibits smaller recall losses under
+  comparable gradient-based adversarial conditions?
+
+RQ1 was experimentally addressed.
+The original RQ2 and RQ3 remain unresolved.
 
 ## Dataset
 
-CIC-IDS2017
-Canadian Institute for Cybersecurity
+CIC-IDS2017 — Canadian Institute for Cybersecurity.
 
+Official dataset:
 https://www.unb.ca/cic/datasets/ids-2017.html
 
-Download MachineLearningCSV.zip and extract
-the CSV files into data/raw/.
+The experiments used eight CSV files obtained from a
+Kaggle distribution of CIC-IDS2017.
 
-## Methodology
+Place the CSV files inside `data/raw/`.
+
+Experimental dataset:
+
+- 100,000 network flows
+- 76 numerical features
+- 85,726 benign records
+- 14,274 malicious records
+
+Raw and full processed datasets are not included.
+
+## Experimental Methodology
 
 - Binary classification
-- Stratified sampling
-- 70/15/15 train-validation-test split
-- MinMax normalization fitted on training data
+- Stratified 70/15/15 split
+- Training-only MinMax scaling
+- Ten random seeds: 0–9
 - XGBoost and Random Forest
-- 10 random seeds
+- Four random feature-noise budgets
+- Paired Wilcoxon signed-rank tests
+- Holm correction
+- Bootstrap confidence intervals (2,000 resamples)
 
-## Evaluation Metrics
+## Hardware and Software
 
-- Malicious-class Recall (primary metric)
-- Accuracy
-- Macro F1-score
-- False Positive Rate
-- Inference Latency
+- Windows
+- Intel Core i3-1220P
+- 8 GB RAM
+- Python 3.11.9
+- PyTorch 2.16.0+cpu
+- ART 1.20.1
 
 ## Installation
 
-Python 3.11 is recommended.
+Create and activate a virtual environment:
 
-```bash
-python -m pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-## Reproduction
+Install the CPU version of PyTorch and dependencies:
 
-Run from the repository root:
+```powershell
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-windows.txt
+```
 
-```bash
+## Reproduce Published Results
+
+The repository includes saved experimental results.
+
+Run:
+
+```powershell
+python src/reproduce_results.py
+```
+
+This command validates result counts, combines experimental
+records, reproduces statistical tests, summarizes resource
+measurements and regenerates the robustness figure.
+
+## Reproduce Experiments from Data
+
+After placing the original CSV files inside `data/raw/`,
+run the following commands from the repository root:
+
+```powershell
 python src/prepare_data.py
 python src/benchmark.py
+Copy-Item data/processed/experiment_results.csv data/processed/clean_results_10seeds.csv -Force
+python src/robustness.py
+python src/resource_benchmark.py
 python src/process_data.py
 python src/visualize.py
+python src/reproduce_results.py
 ```
 
+Timing and memory measurements may vary between machines.
 
-## Results
+## Clean Classification Results
 
-The experiments were conducted on 100,000 records
-from CIC-IDS2017 using 10 random seeds.
-
-### Clean Baseline
-
-| Model | Accuracy | Recall | Macro F1 | FPR |
-|---|---:|---:|---:|---:|
-| XGBoost | 0.998453 | 0.992714 | 0.996835 | 0.000591 |
-| Random Forest | 0.994360 | 0.963662 | 0.988314 | 0.000529 |
-
-### Random Noise Evaluation
-
-| Epsilon | XGBoost Recall | Random Forest Recall |
+| Metric | XGBoost | Random Forest |
 |---|---:|---:|
-| 0.00 | 0.992714 | 0.963662 |
-| 0.01 | 0.032368 | 0.241850 |
-| 0.05 | 0.029659 | 0.184026 |
-| 0.10 | 0.026203 | 0.142410 |
-| 0.20 | 0.021952 | 0.087109 |
+| Accuracy | 99.85% | 99.44% |
+| Recall | 99.27% | 96.37% |
+| Macro F1 | 99.68% | 98.83% |
+| FPR | 0.0591% | 0.0529% |
 
-![Robustness Comparison](reports/figures/robustness_comparison.png)
+## Random Noise Evaluation
 
-### Statistical Analysis
+Malicious-class recall:
 
-- Paired Wilcoxon signed-rank test
-- Holm correction for multiple comparisons
-- Bootstrap 95% confidence intervals
-- Significance level: 0.05
-- Adjusted p-value: 0.0078125
+| Epsilon | XGBoost | Random Forest |
+|---|---:|---:|
+| Clean | 99.27% | 96.37% |
+| 0.01 | 3.24% | 24.19% |
+| 0.05 | 2.97% | 18.40% |
+| 0.10 | 2.62% | 14.24% |
+| 0.20 | 2.20% | 8.71% |
 
-Random Forest exhibited a smaller recall loss
-under the evaluated random feature perturbations.
+![Robustness comparison](reports/figures/robustness_comparison.png)
 
-### Experimental Limitations
+Holm-adjusted p-value: 0.0078125 for all four comparisons.
 
-Random noise was applied to all test records
-without clipping to the normalized feature range.
-The results represent feature-space sensitivity,
-not real-world network attack effectiveness.
+## Computational Efficiency
 
-FGSM and PGD experiments were not completed.
+Mean values across ten seeds:
 
+| Metric | XGBoost | Random Forest |
+|---|---:|---:|
+| Training time (s) | 0.981 | 4.171 |
+| Mean latency (ms) | 0.254 | 14.267 |
+| Mean p95 latency (ms) | 0.299 | 19.370 |
+| Peak RAM (MiB) | 374.99 | 374.60 |
 
-## Surrogate MLP Validation
+Latency was measured using 500 single-record predictions
+per model and seed following warm-up.
 
-The MLP classifier was trained using random seed 42.
+Peak RAM represents the entire benchmark process,
+including libraries, preprocessing and training.
 
-Architecture:
-- Input features: 76
-- Hidden layers: 64 and 32 neurons
-- Activation: ReLU
-- Optimizer: Adam
-- Early stopping: enabled
+## Auxiliary MLP Validation
 
-Validation results:
+A PyTorch MLP was trained using seed 42.
 
-| Metric | Value |
-|---|---:|
-| Accuracy | 0.987467 |
-| Recall | 0.933676 |
-| Macro F1 | 0.973903 |
+- Validation accuracy: 98.64%
+- Validation recall: 91.50%
+- Validation macro F1: 97.13%
 
-The surrogate model was successfully validated.
-FGSM and PGD transfer experiments remain incomplete.
+Run:
 
+```powershell
+python src/train_gradient_model.py
+```
+
+## Gradient Methods Demonstration
+
+FGSM and PGD were demonstrated independently using
+the Scikit-learn Digits educational dataset.
+
+```powershell
+python src/gradient_methods_demo.py
+```
+
+These demonstration results are not CIC-IDS2017 results
+and do not demonstrate adversarial transfer to IDS models.
+
+## Limitations
+
+- Evaluation uses one historical intrusion detection dataset.
+- Repeated experimental splits may overlap.
+- Random noise was applied without clipping or realistic
+  network-flow feature constraints.
+- Statistical results are exploratory.
+- FGSM and PGD transfer to IDS models was not evaluated.
+- Exact Kaggle archive provenance requires confirmation.
 
 ## License
 
